@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>扒舞练习台</title>
+<style>
+:root{--bg:#f4f1f6;--panel:#fff;--ink:#1d1a24;--mute:#6f6a7c;--line:#ddd7e6;--acc:#e0245e;--acc2:#5b3df5;--stage:#14111b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15121b;--panel:#201c2a;--ink:#f1eef7;--mute:#a39db3;--line:#34303f;--stage:#0b0910;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15121b;--panel:#201c2a;--ink:#f1eef7;--mute:#a39db3;--line:#34303f;--stage:#0b0910;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.5px}
+.wrap{display:grid;gap:12px;padding:0 12px 20px;max-width:1500px;margin:0 auto;grid-template-columns:1fr}
+@media (min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 340px;padding:0 20px 24px;gap:16px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+#stage{background:var(--stage);border-radius:14px;display:flex;align-items:center;justify-content:center;min-height:240px;height:calc(100vh - 290px);max-height:78vh;overflow:hidden;position:relative}
+@media (max-width:899px){#stage{height:52vh;min-height:220px}}
+#stage:fullscreen{max-height:none;height:100%;border-radius:0}
+#vbox{width:100%;height:100%;will-change:transform;display:flex;align-items:center;justify-content:center}
+video{width:100%;height:100%;object-fit:contain;display:none;background:#000}
+#drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#cfc8de;text-align:center;padding:20px}
+#drop.over{outline:3px dashed var(--acc);outline-offset:-10px}
+.seek{position:relative;height:30px;margin:10px 0 2px}
+.region{position:absolute;top:12px;height:6px;border-radius:3px;background:var(--acc);opacity:.45;pointer-events:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;background:transparent;margin:0;height:30px;position:relative;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--acc);margin-top:-8px;border:3px solid var(--panel)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+.seek input{position:relative;z-index:1}
+.time{display:flex;justify-content:space-between;color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.transport{justify-content:center;margin-top:8px}
+button,select,input[type=url]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
+button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.play{background:var(--acc2);border-color:var(--acc2);color:#fff;min-width:84px;font-weight:700}
+.chips button{padding:8px 10px;min-width:54px;flex:1}
+h2{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:600}
+.sec+.sec{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.val{float:right;color:var(--ink);font-variant-numeric:tabular-nums}
+#panel{display:flex;flex-direction:column}
+details{margin-top:14px;color:var(--mute);font-size:13px}
+kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 5px;font:inherit;font-size:12px;color:var(--ink)}
+#hint{color:var(--mute);font-size:12px;margin-top:8px;text-align:center}
+body.dz #stage{outline:3px dashed var(--acc);outline-offset:-8px}
+.lib{margin-top:12px}
+.item{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.item.cur{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.item .nm{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px;min-height:40px}
+.nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{color:var(--mute)}
+.item button.ic{min-height:38px;padding:4px 10px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:210px;margin:0 auto}
+.pad button{padding:6px;min-height:44px}
+.hint2{color:var(--mute);font-size:12px;margin-top:8px;text-align:center}
+.wrap.hide-panel #panel{display:none}
+@media (min-width:900px){.wrap.hide-panel{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:900px){.wrap.hide-panel #stage{height:calc(100vh - 215px);max-height:none}}
+@media (max-width:899px){.wrap.hide-panel #stage{height:64vh}}
+.speedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.speedbar .sl{color:var(--mute);font-size:13px;white-space:nowrap}
+.speedbar .sl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.speedbar{flex-wrap:nowrap}
+.speedbar .sl b{display:inline-block;min-width:3.6em;font-size:16px}
+.speedbar input{flex:1;min-width:0}
+.tl{container-type:inline-size}
+.ctl{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:8px}
+.ctl .transport{grid-column:2;margin-top:0;justify-content:center;gap:6px}
+.ctl .transport button{padding:9px 12px}
+.speedbar{grid-column:3;justify-self:end;width:150px;flex-direction:column;align-items:stretch;gap:0;margin-top:0;padding:0;border:0}
+.speedbar .sl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}
+.speedbar .sl b{min-width:0;font-size:14px}
+.speedbar input{width:100%;flex:none;height:24px}
+#chips{flex-wrap:wrap;gap:8px}
+#chips button{flex:1 0 21%;min-width:0;min-height:40px;padding:6px 2px}
+@container (max-width:680px){.ctl{grid-template-columns:1fr;gap:6px}.ctl .transport,.speedbar{grid-column:1}.speedbar{justify-self:center;width:100%;max-width:360px;flex-direction:row;align-items:center;gap:10px}.speedbar .sl{white-space:nowrap}.speedbar input{flex:1;width:auto}}
+#beat{position:absolute;top:10px;left:10px;z-index:3;background:rgba(0,0,0,.62);color:#fff;border-radius:12px;padding:8px 10px;pointer-events:none;display:none}
+#oct{font-weight:700;font-size:15px;margin-bottom:6px;white-space:nowrap}
+#cells{display:flex;gap:4px}
+#cells span{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;background:rgba(255,255,255,.16);color:#ddd}
+#cells span.on{background:var(--acc);color:#fff;transform:scale(1.2);font-weight:700}
+@media (max-width:599px){#cells span{width:20px;height:20px;font-size:11px}#oct{font-size:13px}}
+.ticks{position:absolute;left:0;right:0;top:7px;height:16px;pointer-events:none}
+.ticks i{position:absolute;top:0;width:2px;height:16px;background:var(--mute);transform:translateX(-1px)}
+.ticks i.sg{background:var(--acc2);width:3px}
+input[type=number]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 8px;min-height:42px}
+.segrow{flex-wrap:nowrap;gap:6px;margin-top:6px}
+.segrow input{width:72px;flex:none;min-height:40px}
+.segrow .nm2{flex:1;min-width:0;text-align:left;padding:8px;white-space:nowrap}
+.segrow button{min-height:40px;padding:6px 8px}
+.ticks i.en{background:var(--acc);width:3px}
+.segcard{border:1px solid var(--line);border-radius:10px;padding:6px 8px 8px;margin-top:8px}
+.segcard .segrow{margin-top:0}
+.segrow2{flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.segrow2 input{width:68px;min-height:40px}
+.segrow2 span{color:var(--mute);font-size:13px}
+.segrow2 button{min-height:40px;padding:6px 10px}
+
+@media (min-width:900px){
+ html,body{height:100%}
+ body{display:flex;flex-direction:column;overflow:hidden}
+ header{flex:none}
+ .wrap{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;padding-bottom:12px;width:100%}
+ .wrap>main{min-height:0;display:flex;flex-direction:column}
+ .wrap #stage,.wrap.hide-panel #stage{flex:1;height:auto;max-height:none;min-height:220px}
+ .wrap>main>.card{flex:none}
+ #panel{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ #panel>*{flex:none}
+}
+@media (max-width:899px){
+ .wrap{display:block}
+ .wrap>main{position:sticky;top:0;z-index:20;background:var(--bg);padding-bottom:8px;margin-bottom:4px;box-shadow:0 8px 10px -8px rgba(0,0,0,.45)}
+ .wrap #stage,.wrap.hide-panel #stage{height:var(--sh,40vh);min-height:140px}
+ body{overflow-anchor:none}
+ #hint{display:none}
+ .wrap.hide-panel>main{position:static;box-shadow:none}
+ .wrap.hide-panel #stage{height:60vh}
+}
+.cat{padding:5px 12px;min-height:34px;border-radius:999px;font-size:13px}
+.item button.ic{min-width:34px;padding:4px 6px}
+button:disabled{opacity:.3;cursor:default}
+</style>
+</head>
+<body>
+<header><h1>💃 扒舞练习台</h1>
+<div class="row"><button id="tp"></button><button id="fs" title="全屏">全屏</button></div></header>
+
+<div class="wrap">
+<main>
+  <div id="stage">
+    <div id="vbox"><video id="v" playsinline preload="auto"></video></div>
+    <div id="beat"><div id="oct"></div><div id="cells"></div></div>
+    <div id="drop"><div style="font-size:42px">🎞️</div>
+      <div>把视频从文件夹拖到页面任意位置</div>
+      <div class="row" style="justify-content:center"><button class="pa on">📱 从相册选</button><button class="pf">📁 从文件夹选</button></div>
+      <div style="font-size:12px;opacity:.7">上传后自动存档，关掉页面也不会丢</div>
+    </div>
+  </div>
+  <div class="card tl" style="margin-top:12px">
+    <div class="seek"><div class="region" id="region"></div><div class="ticks" id="ticks"></div><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="进度"></div>
+    <div class="time"><span id="tcur">0:00.00</span><span id="fno">第 0 帧</span><span id="tdur">0:00.00</span></div>
+    <div class="ctl">
+    <div class="row transport">
+      <button id="b5m">−5秒</button>
+      <button id="fm" aria-label="上一帧">◀ 帧</button>
+      <button id="play" class="play">▶ 播放</button>
+      <button id="fp" aria-label="下一帧">帧 ▶</button>
+      <button id="b5p">+5秒</button>
+    </div>
+    <div class="speedbar"><span class="sl">速度 <b id="sval">1.00×</b></span>
+      <input id="speed" type="range" min="0.1" max="2" step="0.05" value="1" aria-label="速度"></div>
+    </div>
+    <div id="hint">键盘：空格 播放 · ←/→ 逐帧 · ↑/↓ 调速 · M 镜像 · A/B 设循环点 · L 循环 · [ ] 上/下个八拍 · T 开一段八拍</div>
+  </div>
+</main>
+
+<aside id="panel" class="card">
+  <div class="sec">
+    <h2>播放速度 <span class="val" id="sval2">1.00×</span></h2>
+    <div class="row chips" id="chips"></div>
+    <input id="speed2" type="range" min="0.1" max="2" step="0.05" value="1" aria-label="速度" style="margin-top:6px">
+  </div>
+  <div class="sec">
+    <h2>八拍数拍 <span class="val" id="bval">未设置</span></h2>
+    <div class="row"><button id="addseg" class="on" style="flex:1">＋ 在此处开一段八拍</button><button id="bshow">显示：开</button></div>
+    <div id="segs"></div>
+    <div class="row" style="margin-top:8px"><button id="tap" style="flex:1">👆 不知道 BPM？跟着音乐点拍（当前段）</button></div>
+    <div class="row" style="margin-top:8px"><button id="op" style="flex:1">◀ 上个八拍</button><button id="onx" style="flex:1">下个八拍 ▶</button></div>
+    <div class="row" style="margin-top:8px"><button id="ol" style="flex:1">🔁 循环当前八拍</button><button id="op1">+1 个</button></div>
+    <div class="hint2">每一段单独算：填“共几个八拍”，页面就把这一段（起点到终点）平均分；不知道个数就填 BPM。要截掉结尾不数拍，用 🏁 设终点。</div>
+  </div>
+  <div class="sec">
+    <h2>画面</h2>
+    <div class="row"><button id="mirror" style="flex:1">🪞 镜像：关</button></div>
+    <h2 style="margin-top:12px">视频大小 <span class="val" id="zval">100%</span></h2>
+    <div class="row chips" id="zchips"><button data-z="100">适应</button><button data-z="150">150%</button><button data-z="200">200%</button><button data-z="fill">填满</button></div>
+    <input id="zoom" type="range" min="25" max="300" step="1" value="100" aria-label="大小" style="margin-top:6px">
+    <h2 style="margin-top:12px">移动画面 <span class="val" id="pval">居中</span></h2>
+    <div class="pad"><span></span><button id="mu" aria-label="向上移动" title="向上移动">▲</button><span></span><button id="ml" aria-label="向左移动" title="向左移动">◀</button><button id="mc" aria-label="回到居中" title="回到居中">⌖</button><button id="mr" aria-label="向右移动" title="向右移动">▶</button><span></span><button id="md" aria-label="向下移动" title="向下移动">▼</button><span></span></div>
+    <div class="hint2">放大后也可以直接用手指或鼠标拖动画面</div>
+  </div>
+  <div class="sec">
+    <h2>AB 循环（反复练一小段） <span class="val" id="abval">未设置</span></h2>
+    <div class="row">
+      <button id="setA" style="flex:1">设 A 点</button>
+      <button id="setB" style="flex:1">设 B 点</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="loop" style="flex:1">🔁 循环：关</button>
+      <button id="clr">清除</button>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>📚 我的舞蹈存档 <span class="val" id="usage"></span></h2>
+    <div class="row"><button class="pa on">📱 从相册添加</button><button class="pf">📁 从文件夹添加</button></div>
+    <div id="cats" class="row" style="margin:10px 0 2px;gap:6px"></div>
+    <div id="list"></div>
+    <h2 style="margin-top:16px">📂 仓库 videos 文件夹 <span class="val" id="repon"></span></h2>
+    <div id="rlist"></div>
+  </div>
+  <div class="sec">
+    <h2>逐帧精度（视频帧率）</h2>
+    <select id="fps" style="width:100%"><option value="24">24 fps</option><option value="25">25 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select>
+    <h2 style="margin-top:12px">用链接加载（需是 mp4 直链）</h2>
+    <div class="row"><input id="url" type="url" placeholder="https://…/video.mp4" style="flex:1;min-width:0"><button id="go">加载</button></div>
+  </div>
+</aside>
+</div>
+<input id="fileA" type="file" accept="video/*" multiple hidden>
+<input id="fileB" type="file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" multiple hidden>
+
+<script>
+const $=s=>document.querySelector(s);
+const v=$('#v'),seek=$('#seek');
+const S={fps:30,A:null,B:null,loop:false,mirror:false,segs:[],beat:true};
+const fmt=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
+try{const o=JSON.parse(localStorage.getItem('dance-set')||'{}');if(o.fps)S.fps=o.fps;if(o.zoom2)$('#zoom').value=o.zoom2}catch(e){}
+$('#fps').value=S.fps;
+const save=()=>{try{localStorage.setItem('dance-set',JSON.stringify({fps:S.fps,zoom2:$('#zoom').value}))}catch(e){}};
+
+const st=$('#stage');
+let LIB=[],cur=null,curURL=null,pending=null,lastSig='',lastAt=0,dbOK=true;
+const DB=new Promise((res,rej)=>{try{const r=indexedDB.open('dance-lib',1);r.onupgradeneeded=()=>{r.result.createObjectStore('videos',{keyPath:'id'});r.result.createObjectStore('meta',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+DB.catch(()=>{dbOK=false});
+const idb=async(store,mode,fn)=>{const d=await DB;return new Promise((res,rej)=>{const t=d.transaction(store,mode);const q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)})};
+const mb=n=>(n/1048576).toFixed(1)+'MB';
+
+function showEmpty(){v.pause();v.removeAttribute('src');v.load();v.style.display='none';$('#drop').style.display='flex'}
+function load(src){cur=null;pending=null;S.A=S.B=null;S.segs=[];renderSegs();ticksUI();setLoop(false);abUI();v.src=src;v.style.display='block';$('#drop').style.display='none';v.load();setSpeed($('#speed').value)}
+
+let curCat=(()=>{try{return localStorage.getItem('dance-cat')||'*'}catch(e){return '*'}})();
+const ordOf=m=>m.order!=null?m.order:-m.added;
+const putMeta=m=>idb('meta','readwrite',s=>s.put(m));
+function setCat(c){curCat=c;try{localStorage.setItem('dance-cat',c)}catch(e){}refresh()}
+function renderCats(cats,hasNone){
+  const el=$('#cats');el.textContent='';
+  const add=(label,val)=>{const b=mk('button',label,'cat'+(curCat===val?' on':''));b.onclick=()=>setCat(val);el.appendChild(b)};
+  add('全部','*');cats.forEach(c=>add(c,c));if(hasNone&&cats.length)add('未分类','');
+  if(curCat!=='*'&&curCat!==''){
+    const r=mk('button','✎ 改名/删除','cat');r.title='重命名这个分类；留空 = 删除分类（里面的舞变成未分类）';
+    r.onclick=async()=>{
+      const x=prompt('把分类「'+curCat+'」改名为（留空 = 删除分类）',curCat);if(x===null)return;
+      const nn=x.trim();
+      for(const m of LIB){if(m.cat===curCat){m.cat=nn;await putMeta(m)}}
+      setCat(nn||'*');
+    };
+    el.appendChild(r);
+  }
+}
+async function refresh(){
+  const box=$('#list');box.textContent='';
+  try{LIB=(await idb('meta','readonly',s=>s.getAll())).sort((a,b)=>ordOf(a)-ordOf(b))}
+  catch(e){LIB=[];box.textContent='这个浏览器存不了档（无痕模式也不行），视频只能临时播放。';return}
+  const cats=[...new Set(LIB.map(m=>m.cat).filter(Boolean))];
+  const hasNone=LIB.some(m=>!m.cat);
+  if(curCat!=='*'&&curCat!==''&&!cats.includes(curCat))curCat='*';
+  if(curCat===''&&!(hasNone&&cats.length))curCat='*';
+  renderCats(cats,hasNone);
+  const view=LIB.filter(m=>curCat==='*'||(m.cat||'')===curCat);
+  if(!view.length){box.appendChild(mk('div','还没有存档。上传的视频会自动保存在这里，下次打开还在 😺','hint2')).style.textAlign='left'}
+  view.forEach((m,vi)=>{
+    const d=mk('div',null,'item'+(cur===m.id?' cur':''));
+    const b=mk('button',null,'nm');
+    const n=mk('b',m.name);
+    const sm=mk('small',mb(m.size)+' · 学到 '+fmt(m.pos||0)+(m.cat&&curCat==='*'?' · '+m.cat:''));
+    b.append(n,sm);b.onclick=()=>openItem(m.id);
+    const mv=(label,dir)=>{
+      const q=mk('button',label,'ic');q.title=dir<0?'上移':'下移';
+      q.disabled=(dir<0&&vi===0)||(dir>0&&vi===view.length-1);
+      q.onclick=async()=>{const o=view[vi+dir];const a=ordOf(m),c=ordOf(o);m.order=c;o.order=a;await putMeta(m);await putMeta(o);refresh()};
+      return q};
+    const t=mk('button','🏷','ic');t.title='设置分类';
+    t.onclick=async()=>{
+      const x=prompt('给「'+m.name+'」设置分类（留空 = 未分类）'+(cats.length?'\n现有分类：'+cats.join('、'):''),m.cat||'');
+      if(x===null)return;m.cat=x.trim();await putMeta(m);refresh()};
+    const r=mk('button','✎','ic');r.title='重命名';
+    r.onclick=async()=>{const x=prompt('改个名字',m.name);if(x&&x.trim()){m.name=x.trim();await putMeta(m);refresh()}};
+    const x=mk('button','🗑','ic');x.title='删除';x.onclick=()=>del(m);
+    d.append(b,mv('▲',-1),mv('▼',1),t,r,x);box.appendChild(d)});
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$('#usage').textContent='已用 '+mb(e.usage||0)}}catch(e){}
+}
+async function del(m){
+  if(!confirm('删除「'+m.name+'」？删了就找不回来了'))return;
+  await idb('videos','readwrite',s=>s.delete(m.id));await idb('meta','readwrite',s=>s.delete(m.id));
+  if(cur===m.id){cur=null;pending=null;showEmpty()}
+  refresh();
+}
+async function openItem(id){
+  const m=LIB.find(x=>x.id===id);if(!m)return;
+  let rec;try{rec=await idb('videos','readonly',s=>s.get(id))}catch(e){}
+  if(!rec){alert('读取失败，这个存档可能已损坏');return}
+  if(curURL)URL.revokeObjectURL(curURL);
+  curURL=URL.createObjectURL(rec.blob);cur=id;pending=m;lastSig='';
+  v.src=curURL;v.style.display='block';$('#drop').style.display='none';v.load();
+  refresh();renderRepo();
+}
+async function addFiles(files){
+  files=[...files].filter(f=>f.type.startsWith('video')||/\.(mp4|mov|m4v|mkv|webm|avi)$/i.test(f.name));
+  if(!files.length){alert('没找到视频文件');return}
+  if(!dbOK){load(URL.createObjectURL(files[0]));alert('这个浏览器存不了档，只能临时播放');return}
+  let first=null;
+  for(const f of files){
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    try{
+      await idb('videos','readwrite',s=>s.put({id,blob:f}));
+      await idb('meta','readwrite',s=>s.put({id,name:f.name.replace(/\.[^.]+$/,''),size:f.size,added:Date.now(),cat:(curCat==="*"?"":curCat),pos:0,A:null,B:null,speed:1,mirror:false}));
+      if(!first)first=id;
+    }catch(e){await idb('videos','readwrite',s=>s.delete(id)).catch(()=>{});alert('存档失败（存储空间可能不够）：'+f.name);if(!first){load(URL.createObjectURL(f));first='tmp'}}
+  }
+  await refresh();
+  if(first&&first!=='tmp')openItem(first);
+}
+let REPO=[];
+const isVid=n=>/\.(mp4|mov|m4v|webm|mkv)$/i.test(n);
+async function loadRepo(){
+  const out=new Map();
+  try{const r=await fetch('videos/list.json',{cache:'no-cache'});if(r.ok){const j=await r.json();(Array.isArray(j)?j:(j.videos||[])).forEach(x=>{const n=typeof x==='string'?x:(x.file||x.name);if(n&&isVid(n))out.set(n,{name:n})})}}catch(e){}
+  const h=location.hostname;
+  if(h.endsWith('.github.io')){
+    const user=h.split('.')[0];let seg=location.pathname.split('/')[1]||'';
+    if(!seg||/\.html?$/.test(seg))seg=user+'.github.io';
+    try{const r=await fetch('https://api.github.com/repos/'+user+'/'+seg+'/contents/videos');
+      if(r.ok)(await r.json()).forEach(f=>{if(f.type==='file'&&isVid(f.name))out.set(f.name,{name:f.name,size:f.size})})}catch(e){}
+  }
+  REPO=[...out.values()].sort((a,b)=>a.name.localeCompare(b.name,'zh'));
+  renderRepo();
+}
+function renderRepo(){
+  const box=$('#rlist');box.textContent='';
+  $('#repon').textContent=REPO.length?REPO.length+' 支':'';
+  if(!REPO.length){const d=document.createElement('div');d.className='hint2';d.style.textAlign='left';d.textContent='把 mp4 放进仓库的 videos 文件夹并推送，这里会自动出现。（本地双击打开读不到，需要部署到 GitHub Pages）';box.appendChild(d);return}
+  REPO.forEach(f=>{
+    let pos=0;try{pos=(JSON.parse(localStorage.getItem('dance-repo-'+f.name)||'{}').pos)||0}catch(e){}
+    const d=document.createElement('div');d.className='item'+(cur==='repo:'+f.name?' cur':'');
+    const b=document.createElement('button');b.className='nm';
+    const n=document.createElement('b');n.textContent=f.name.replace(/\.[^.]+$/,'');
+    const sm=document.createElement('small');sm.textContent=(f.size?mb(f.size)+' · ':'')+'学到 '+fmt(pos);
+    b.append(n,sm);b.onclick=()=>openRepo(f.name);d.appendChild(b);box.appendChild(d)});
+}
+function openRepo(name){
+  if(curURL){URL.revokeObjectURL(curURL);curURL=null}
+  let m={};try{m=JSON.parse(localStorage.getItem('dance-repo-'+name)||'{}')}catch(e){}
+  cur='repo:'+name;pending=Object.assign({pos:0,A:null,B:null,speed:1,mirror:false},m);lastSig='';
+  v.src='videos/'+encodeURIComponent(name);v.style.display='block';$('#drop').style.display='none';v.load();
+  renderRepo();refresh();
+}
+function autosave(t,force){
+  if(!cur||pending)return;const now=performance.now();if(!force&&now-lastAt<1500)return;lastAt=now;
+  const sig=JSON.stringify([Math.floor(t),S.A,S.B,v.playbackRate,S.mirror,S.segs]);if(sig===lastSig)return;lastSig=sig;
+  if(cur.startsWith('repo:')){try{localStorage.setItem('dance-repo-'+cur.slice(5),JSON.stringify({pos:t,A:S.A,B:S.B,speed:v.playbackRate,mirror:S.mirror,segs:S.segs}))}catch(e){}return}
+  const m=LIB.find(x=>x.id===cur);if(!m)return;
+  m.pos=t;m.A=S.A;m.B=S.B;m.speed=v.playbackRate;m.mirror=S.mirror;m.segs=S.segs;
+  idb('meta','readwrite',s=>s.put(m)).catch(()=>{});
+}
+v.addEventListener('pause',()=>autosave(v.currentTime,true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave(v.currentTime,true)});
+
+document.querySelectorAll('.pa').forEach(b=>b.onclick=()=>$('#fileA').click());
+document.querySelectorAll('.pf').forEach(b=>b.onclick=()=>$('#fileB').click());
+['#fileA','#fileB'].forEach(q=>$(q).onchange=e=>{addFiles(e.target.files);e.target.value=''});
+$('#go').onclick=()=>{const u=$('#url').value.trim();if(u)load(u)};
+let dc=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();dc++;document.body.classList.add('dz')});
+document.addEventListener('dragleave',()=>{dc--;if(dc<=0){dc=0;document.body.classList.remove('dz')}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();dc=0;document.body.classList.remove('dz');if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
+v.onloadedmetadata=()=>{seek.max=v.duration;$('#tdur').textContent=fmt(v.duration);
+  if(pending){const m=pending;pending=null;S.A=m.A;S.B=m.B;S.segs=Array.isArray(m.segs)?m.segs.map(x=>({t0:x.t0,t1:x.t1==null?null:x.t1,n:x.n||null,bpm:x.bpm||null,half:!!x.half,mode:x.mode||'bpm'})):[];setLoop(false);setSpeed(m.speed||1);setMirror(!!m.mirror);v.currentTime=Math.min(m.pos||0,v.duration);abUI()}
+  segsChanged(true)};
+v.onerror=()=>{alert('这个视频打不开：格式不支持，或链接不允许跨站播放。换成本地 mp4 试试。')};
+let moved=false;
+st.addEventListener('click',e=>{if(moved)return;if(e.target===v||e.target.id==='vbox')toggle()});
+
+function toggle(){if(!v.src)return;v.paused?v.play():v.pause()}
+v.onplay=()=>{$('#play').textContent='⏸ 暂停'};
+v.onpause=()=>{$('#play').textContent='▶ 播放'};
+$('#play').onclick=toggle;
+
+function step(d){if(!v.src)return;v.pause();const n=Math.round(v.currentTime*S.fps)+d;v.currentTime=Math.min(v.duration||0,Math.max(0,n/S.fps+0.001))}
+function hold(btn,fn){let t,i;const stop=()=>{clearTimeout(t);clearInterval(i)};
+  btn.addEventListener('pointerdown',e=>{fn();t=setTimeout(()=>{i=setInterval(fn,80)},380)});
+  ['pointerup','pointerleave','pointercancel'].forEach(n=>btn.addEventListener(n,stop));
+  btn.addEventListener('contextmenu',e=>e.preventDefault())}
+hold($('#fm'),()=>step(-1));hold($('#fp'),()=>step(1));
+$('#b5m').onclick=()=>{v.currentTime=Math.max(0,v.currentTime-5)};
+$('#b5p').onclick=()=>{v.currentTime=Math.min(v.duration||0,v.currentTime+5)};
+seek.oninput=()=>{v.currentTime=+seek.value};
+
+const speeds=[0.5,0.6,0.7,0.8,0.9,1,1.1,1.2];
+const chips=$('#chips');
+speeds.forEach(x=>{const b=document.createElement('button');b.textContent=x.toFixed(1)+'×';b.dataset.x=x;b.onclick=()=>setSpeed(x);chips.appendChild(b)});
+function setSpeed(x){x=Math.min(2,Math.max(0.1,+x));x=Math.round(x*100)/100;v.playbackRate=x;$('#speed').value=x;$('#speed2').value=x;$('#sval').textContent=$('#sval2').textContent=x.toFixed(2)+'×';
+  chips.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.x===x))}
+$('#speed').oninput=e=>setSpeed(e.target.value);
+$('#speed2').oninput=e=>setSpeed(e.target.value);
+setSpeed(1);
+
+function setMirror(on){S.mirror=on;v.style.transform=on?'scaleX(-1)':'none';const b=$('#mirror');b.textContent='🪞 镜像：'+(on?'开':'关');b.classList.toggle('on',on)}
+$('#mirror').onclick=()=>setMirror(!S.mirror);
+let PX=0,PY=0,Z=100;
+const clampP=n=>Math.max(-100,Math.min(100,n));
+function applyT(){$('#vbox').style.transform='translate('+PX+'%,'+PY+'%) scale('+(Z/100)+')';$('#zval').textContent=Z+'%';$('#pval').textContent=(Math.abs(PX)+Math.abs(PY)>0.5)?'已偏移':'居中';st.style.touchAction=Z>100?'none':'auto';$('#zchips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.z===Z))}
+function setZoom(p){Z=Math.min(300,Math.max(25,+p||100));$('#zoom').value=Z;applyT();save()}
+$('#zoom').oninput=e=>setZoom(e.target.value);
+$('#zchips').querySelectorAll('button').forEach(b=>b.onclick=()=>b.dataset.z==='fill'?fill():(PX=PY=0,setZoom(b.dataset.z)));
+function fill(){const r=st.getBoundingClientRect(),w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;
+  const c=Math.max(r.width/w,r.height/h)/Math.min(r.width/w,r.height/h);PX=PY=0;setZoom(Math.round(c*100))}
+const mv=(dx,dy)=>{PX=clampP(PX+dx);PY=clampP(PY+dy);applyT()};
+hold($('#ml'),()=>mv(-3,0));hold($('#mr'),()=>mv(3,0));hold($('#mu'),()=>mv(0,-3));hold($('#md'),()=>mv(0,3));
+$('#mc').onclick=()=>{PX=PY=0;applyT()};
+let drag=null;
+st.addEventListener('pointerdown',e=>{if(Z<=100||e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,px:PX,py:PY,id:e.pointerId}});
+st.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!moved){if(Math.abs(dx)+Math.abs(dy)<6)return;moved=true;try{st.setPointerCapture(drag.id)}catch(_){}}
+  const r=st.getBoundingClientRect();PX=clampP(drag.px+dx/r.width*100);PY=clampP(drag.py+dy/r.height*100);applyT()});
+['pointerup','pointercancel'].forEach(n=>st.addEventListener(n,()=>{drag=null;setTimeout(()=>{moved=false},0)}));
+setZoom($('#zoom').value);
+$('#fps').onchange=e=>{S.fps=+e.target.value;save()};
+$('#fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():(st.requestFullscreen&&st.requestFullscreen())};
+
+function abUI(){
+  const d=v.duration||0,r=$('#region');
+  if(S.A!=null&&d){const a=S.A/d*100,b=(S.B!=null?S.B:S.A)/d*100;r.style.left=a+'%';r.style.width=Math.max(.6,b-a)+'%';r.style.display='block'}else r.style.display='none';
+  $('#abval').textContent=S.A==null?'未设置':fmt(S.A)+' → '+(S.B==null?'?':fmt(S.B));
+}
+function setA(){if(!v.src)return;S.A=v.currentTime;if(S.B!=null&&S.B<=S.A)S.B=null;abUI()}
+function setB(){if(!v.src)return;if(S.A==null)S.A=0;if(v.currentTime>S.A){S.B=v.currentTime;setLoop(true)}abUI()}
+function setLoop(on){S.loop=on;const b=$('#loop');b.textContent='🔁 循环：'+(on?'开':'关');b.classList.toggle('on',on)}
+$('#setA').onclick=setA;$('#setB').onclick=setB;
+$('#loop').onclick=()=>setLoop(!S.loop);
+$('#clr').onclick=()=>{S.A=S.B=null;setLoop(false);abUI()};
+
+function tick(){
+  if(v.src){
+    const t=v.currentTime;autosave(t);beatUI(t);
+    if(S.loop&&S.A!=null&&S.B!=null&&!v.paused&&t>=S.B)v.currentTime=S.A;
+    if(document.activeElement!==seek||!seek.matches(':active'))seek.value=t;
+    $('#tcur').textContent=fmt(t);$('#fno').textContent='第 '+Math.round(t*S.fps)+' 帧';
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+document.addEventListener('click',e=>{if(e.target.matches('button'))e.target.blur()});
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(t.matches('input[type=url],input[type=number],select')||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key;let h=true;
+  if(k===' ')toggle();
+  else if(k==='ArrowLeft')step(e.shiftKey?-5:-1);
+  else if(k==='ArrowRight')step(e.shiftKey?5:1);
+  else if(k==='ArrowUp')setSpeed(+$('#speed').value+0.05);
+  else if(k==='ArrowDown')setSpeed(+$('#speed').value-0.05);
+  else if(k==='m'||k==='M')setMirror(!S.mirror);
+  else if(k==='a'||k==='A')setA();
+  else if(k==='b'||k==='B')setB();
+  else if(k==='l'||k==='L')setLoop(!S.loop);
+  else if(k==='[')gotoOct(-1);
+  else if(k===']')gotoOct(1);
+  else if(k==='t'||k==='T')addSeg();
+  else h=false;
+  if(h)e.preventDefault();
+});
+
+/* ===== 八拍数拍（可分多段，每段单独算） ===== */
+const cellsEl=$('#cells');for(let i=1;i<=8;i++){const c=document.createElement('span');c.textContent=i;cellsEl.appendChild(c)}
+let lastB=null,taps=[];
+const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const segEnd=i=>{const g=S.segs[i],nx=i+1<S.segs.length?S.segs[i+1].t0:(v.duration||1e9);return g.t1!=null?Math.min(g.t1,nx):nx};
+const unitOf=(g,i)=>{if(g.mode==='n'&&g.n>0){const L=segEnd(i)-g.t0;return L>0?L/(g.n*8):0}return g.bpm>0?60/g.bpm*(g.half?2:1):0};
+const dBpm=(g,i)=>{const u=unitOf(g,i);return u?Math.round(60/(g.half?u/2:u)*10)/10:null};
+const dN=(g,i)=>{const u=unitOf(g,i);return u?Math.round((segEnd(i)-g.t0)/(u*8)*10)/10:null};
+function segAt(t){for(let i=0;i<S.segs.length;i++){if(t>=S.segs[i].t0-1e-6&&t<segEnd(i)-1e-6)return i}return -1}
+function segNear(t){let r=-1;for(let i=0;i<S.segs.length;i++){if(S.segs[i].t0<=t+1e-6)r=i;else break}return r}
+function beatUI(t){
+  const box=$('#beat');
+  if(!S.beat||!S.segs.length||!v.src){box.style.display='none';return}
+  box.style.display='block';
+  const i=segAt(t);let key,text,on=-1;
+  if(i<0){const nr=segNear(t);key='x'+nr;text=nr<0?'前奏':'这里不数拍'}
+  else{const g=S.segs[i],u=unitOf(g,i),pre=S.segs.length>1?'段'+(i+1)+' · ':'',nm=g.mode==='n'&&g.n>0;
+    if(!u){key='nb'+i;text=pre+'请填八拍数或 BPM'}
+    else{let k=Math.floor((t-g.t0)/u+1e-6);if(nm)k=Math.min(k,Math.round(g.n*8)-1);
+      key=i+':'+k;
+      text=pre+'第 '+(Math.floor(k/8)+1)+(nm?' / '+g.n:'')+' 个八拍'+(nm?'':' · '+g.bpm+' BPM'+(g.half?'（半速）':''));on=k%8}}
+  if(key===lastB)return;lastB=key;
+  $('#oct').textContent=text;
+  [...cellsEl.children].forEach((c,j)=>c.classList.toggle('on',j===on));
+}
+function ticksUI(){
+  const el=$('#ticks');el.textContent='';const d=v.duration;
+  if(!S.beat||!S.segs.length||!d)return;
+  let n=0;
+  S.segs.forEach((g,i)=>{
+    const u=unitOf(g,i),end=segEnd(i);
+    const m=mk('i',null,'sg');m.style.left=(g.t0/d*100)+'%';el.appendChild(m);
+    if(g.t1!=null){const e=mk('i',null,'en');e.style.left=(end/d*100)+'%';el.appendChild(e)}
+    if(!u)return;
+    for(let t=g.t0+u*8;t<end-0.01&&n<400;t+=u*8,n++){const k=mk('i');k.style.left=(t/d*100)+'%';el.appendChild(k)}
+  });
+}
+function segsChanged(re){S.segs.sort((a,b)=>a.t0-b.t0);lastB=null;ticksUI();if(re)renderSegs()}
+function renderSegs(){
+  const box=$('#segs');box.textContent='';
+  $('#bval').textContent=S.segs.length?S.segs.length+' 段':'未设置';
+  if(!S.segs.length){box.appendChild(mk('div','播到第 1 拍的位置，点上面的按钮开一段。','hint2'));return}
+  S.segs.forEach((g,i)=>{
+    const c=mk('div',null,'segcard');
+    const r1=mk('div',null,'row segrow');
+    const j=mk('button','段'+(i+1)+' · '+fmt(g.t0)+' → '+fmt(Math.min(segEnd(i),v.duration||1e9))+(g.t1==null?'（自动）':''),'nm2');
+    j.title='跳到这段开头';j.onclick=()=>{v.currentTime=g.t0+0.001};
+    const p=mk('button','📍');p.title='起点 = 当前位置';p.onclick=()=>{g.t0=v.currentTime;segsChanged(true)};
+    const e=mk('button','🏁');e.title='终点 = 当前位置（这段到这里结束）';e.onclick=()=>{if(v.currentTime>g.t0+0.1){g.t1=v.currentTime;segsChanged(true)}};
+    const x=mk('button','🗑');x.title='删除这一段';x.onclick=()=>{S.segs.splice(i,1);segsChanged(true)};
+    r1.append(j,p,e,x);
+    const r2=mk('div',null,'row segrow2');
+    const nIn=mk('input');nIn.type='number';nIn.min=1;nIn.step=1;nIn.placeholder='几个';
+    const bIn=mk('input');bIn.type='number';bIn.min=30;bIn.max=300;bIn.step=0.1;bIn.placeholder='BPM';
+    const nm=g.mode==='n'&&g.n>0;
+    nIn.value=nm?g.n:(dN(g,i)||'');bIn.value=nm?(dBpm(g,i)||''):(g.bpm||'');
+    nIn.oninput=()=>{const q=parseFloat(nIn.value);if(q>0){g.n=q;g.mode='n';segsChanged(false);bIn.value=dBpm(g,i)||''}};
+    bIn.oninput=()=>{const q=parseFloat(bIn.value);if(q>0){g.bpm=q;g.mode='bpm';segsChanged(false);nIn.value=dN(g,i)||''}};
+    const h=mk('button',g.half?'半速':'正常');h.title='半速：隔一个鼓点数一拍（只对 BPM 有用）';h.onclick=()=>{g.half=!g.half;segsChanged(true)};
+    r2.append(mk('span','共'),nIn,mk('span','个八拍 · BPM'),bIn,h);
+    if(g.t1!=null){const a=mk('button','终点自动');a.onclick=()=>{g.t1=null;segsChanged(true)};r2.appendChild(a)}
+    c.append(r1,r2);box.appendChild(c)});
+}
+function addSeg(){
+  if(!v.src)return;const t=v.currentTime;
+  if(S.segs.some(g=>Math.abs(g.t0-t)<0.02))return;
+  const i=segNear(t),pv=i>=0?S.segs[i]:null;
+  S.segs.push({t0:t,t1:null,n:null,bpm:pv?(dBpm(pv,i)||pv.bpm):null,half:pv?!!pv.half:false,mode:'bpm'});segsChanged(true);
+}
+function gotoOct(dir){
+  if(!S.segs.length||!v.duration)return;const t=v.currentTime,i=segAt(t);
+  if(i<0){const nr=segNear(t);
+    if(dir>0){const nx=S.segs.find(g=>g.t0>t+1e-6);if(nx)v.currentTime=nx.t0+0.001}
+    else if(nr>=0)v.currentTime=S.segs[nr].t0+0.001;
+    return}
+  const g=S.segs[i],u=unitOf(g,i);if(!u)return;const L=u*8,k=Math.floor((t-g.t0)/L+1e-6);let x;
+  if(dir>0){x=g.t0+(k+1)*L;if(x>=segEnd(i)-0.01){const nx=S.segs[i+1];if(nx)x=nx.t0;else return}}
+  else if(t-(g.t0+k*L)>0.3)x=g.t0+k*L;
+  else if(k>0)x=g.t0+(k-1)*L;
+  else if(i>0){const q=S.segs[i-1],qu=unitOf(q,i-1);x=qu?q.t0+Math.max(0,Math.floor((segEnd(i-1)-q.t0-0.01)/(qu*8)))*qu*8:q.t0}
+  else x=g.t0;
+  v.currentTime=Math.min(x+0.001,v.duration);
+}
+function loopOct(){
+  const i=segAt(v.currentTime);if(i<0)return;const g=S.segs[i],u=unitOf(g,i);if(!u)return;
+  const L=u*8,k=Math.floor((v.currentTime-g.t0)/L+1e-6);
+  S.A=g.t0+k*L;S.B=Math.min(segEnd(i),S.A+L);setLoop(true);abUI();
+}
+function plusOct(){
+  if(S.B==null)return;const i=segAt(S.B-0.01);if(i<0)return;const u=unitOf(S.segs[i],i);if(!u)return;
+  S.B=Math.min(v.duration,segEnd(i),S.B+u*8);abUI();
+}
+$('#addseg').onclick=addSeg;
+$('#bshow').onclick=()=>{S.beat=!S.beat;$('#bshow').textContent='显示：'+(S.beat?'开':'关');$('#bshow').classList.toggle('on',S.beat);lastB=null;ticksUI();beatUI(v.currentTime)};
+$('#op').onclick=()=>gotoOct(-1);$('#onx').onclick=()=>gotoOct(1);
+$('#ol').onclick=loopOct;$('#op1').onclick=plusOct;
+$('#tap').onclick=()=>{
+  if(!S.segs.length){addSeg()}
+  const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2000)taps=[];
+  taps.push(n);taps=taps.slice(-9);
+  let msg='👆 跟着音乐点拍（已点 '+taps.length+' 下）';
+  if(taps.length>=3){
+    const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);
+    const bp=Math.round(60000/iv/v.playbackRate*10)/10;
+    const gi=Math.max(0,segNear(v.currentTime)),g=S.segs[gi];
+    if(g&&bp>=40&&bp<=260){g.bpm=bp;g.mode='bpm';segsChanged(true)}
+    else msg='👆 速度不对（算出 '+bp+'），点在拍子上再连点几下';
+  }
+  $('#tap').textContent=msg;
+};
+renderSegs();
+const wrap=document.querySelector('.wrap');
+function setPanel(show){wrap.classList.toggle('hide-panel',!show);$('#tp').textContent=show?'收起面板':'⚙ 展开面板';try{localStorage.setItem('dance-panel',show?'1':'0')}catch(e){}}
+$('#tp').onclick=()=>setPanel(wrap.classList.contains('hide-panel'));
+let ps='1';try{ps=localStorage.getItem('dance-panel')||'1'}catch(e){}
+setPanel(ps==='1');
+(function(){
+  const mq=window.matchMedia('(max-width:899px)');let tk=false;
+  function upd(){tk=false;
+    if(!mq.matches){st.style.removeProperty('--sh');return}
+    const p=Math.min(1,Math.max(0,window.scrollY/160)),u=window.innerHeight/100;
+    st.style.setProperty('--sh',((46-22*p)*u)+'px');
+  }
+  addEventListener('scroll',()=>{if(!tk){tk=true;requestAnimationFrame(upd)}},{passive:true});
+  addEventListener('resize',upd);upd();
+})();
+refresh();loadRepo();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+</body>
+</html>

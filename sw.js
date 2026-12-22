@@ -1,4 +1,4 @@
-const CACHE = 'dance-practice-v1';
+const CACHE = 'dance-practice-v2';
 const CORE = ['./', 'index.html', 'icon.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

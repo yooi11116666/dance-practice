@@ -350,7 +350,8 @@ function renderRepo(){
   REPO.forEach(f=>{
     let pos=0;try{pos=(JSON.parse(localStorage.getItem('dance-repo-'+f.name)||'{}').pos)||0}catch(e){}
     const d=document.createElement('div');d.className='item'+(cur==='repo:'+f.name?' cur':'');
-    const th=document.createElement('video');th.className='thumb';th.muted=true;th.playsInline=true;th.preload='metadata';th.src='videos/'+encodeURIComponent(f.name)+'#t=0.5';
+    const th=document.createElement('img');th.className='thumb';th.alt='';th.loading='lazy';th.src='videos/'+encodeURIComponent(f.name.replace(/\.[^.]+$/,'.jpg'));
+    th.onerror=()=>{const v2=document.createElement('video');v2.className='thumb';v2.muted=true;v2.playsInline=true;v2.preload='metadata';v2.src='videos/'+encodeURIComponent(f.name)+'#t=0.5';th.replaceWith(v2)};
     const b=document.createElement('button');b.className='nm';
     const n=document.createElement('b');n.textContent=f.name.replace(/\.[^.]+$/,'');
     const sm=document.createElement('small');sm.textContent=(f.size?mb(f.size)+' · ':'')+'学到 '+fmt(pos);

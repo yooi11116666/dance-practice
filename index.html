@@ -60,6 +60,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:
 body.dz #stage{outline:3px dashed var(--acc);outline-offset:-8px}
 .lib{margin-top:12px}
 .item{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.item .thumb{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#14111b;flex:none;pointer-events:none}
 .item.cur{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .item .nm{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px;min-height:40px}
 .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -275,6 +276,8 @@ async function refresh(){
   if(!view.length){box.appendChild(mk('div','还没有存档。上传的视频会自动保存在这里，下次打开还在 😺','hint2')).style.textAlign='left'}
   view.forEach((m,vi)=>{
     const d=mk('div',null,'item'+(cur===m.id?' cur':''));
+    const th=document.createElement('video');th.className='thumb';th.muted=true;th.playsInline=true;th.preload='metadata';
+    idb('videos','readonly',s=>s.get(m.id)).then(rec=>{if(rec&&rec.blob)th.src=URL.createObjectURL(rec.blob)+'#t=0.5'}).catch(()=>{});
     const b=mk('button',null,'nm');
     const n=mk('b',m.name);
     const sm=mk('small',mb(m.size)+' · 学到 '+fmt(m.pos||0)+(m.cat&&curCat==='*'?' · '+m.cat:''));
@@ -291,7 +294,7 @@ async function refresh(){
     const r=mk('button','✎','ic');r.title='重命名';
     r.onclick=async()=>{const x=prompt('改个名字',m.name);if(x&&x.trim()){m.name=x.trim();await putMeta(m);refresh()}};
     const x=mk('button','🗑','ic');x.title='删除';x.onclick=()=>del(m);
-    d.append(b,mv('▲',-1),mv('▼',1),t,r,x);box.appendChild(d)});
+    d.append(th,b,mv('▲',-1),mv('▼',1),t,r,x);box.appendChild(d)});
   try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$('#usage').textContent='已用 '+mb(e.usage||0)}}catch(e){}
 }
 async function del(m){
@@ -347,10 +350,11 @@ function renderRepo(){
   REPO.forEach(f=>{
     let pos=0;try{pos=(JSON.parse(localStorage.getItem('dance-repo-'+f.name)||'{}').pos)||0}catch(e){}
     const d=document.createElement('div');d.className='item'+(cur==='repo:'+f.name?' cur':'');
+    const th=document.createElement('video');th.className='thumb';th.muted=true;th.playsInline=true;th.preload='metadata';th.src='videos/'+encodeURIComponent(f.name)+'#t=0.5';
     const b=document.createElement('button');b.className='nm';
     const n=document.createElement('b');n.textContent=f.name.replace(/\.[^.]+$/,'');
     const sm=document.createElement('small');sm.textContent=(f.size?mb(f.size)+' · ':'')+'学到 '+fmt(pos);
-    b.append(n,sm);b.onclick=()=>openRepo(f.name);d.appendChild(b);box.appendChild(d)});
+    b.append(n,sm);b.onclick=()=>openRepo(f.name);d.append(th,b);box.appendChild(d)});
 }
 function openRepo(name){
   if(curURL){URL.revokeObjectURL(curURL);curURL=null}

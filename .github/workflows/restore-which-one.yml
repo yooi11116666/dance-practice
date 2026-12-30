@@ -1,0 +1,19 @@
+name: Restore which one mp4
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore mp4 content under new name
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git show "ec50c08cc81517bb5b5087163d45a4c6709cb51a:videos/Which One —PACO编舞.mp4" > "videos/which one jyt.mp4"
+          git add "videos/which one jyt.mp4"
+          git commit -m "Restore which one jyt.mp4 content"
+          git push
